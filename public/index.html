@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🔄 Parallel Lives — 平行人生模拟器</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <!-- 粒子背景 -->
+  <canvas id="particles"></canvas>
+
+  <div class="container">
+    <!-- Hero 区域 -->
+    <header class="hero">
+      <h1 class="title">
+        <span class="title-icon">∥</span>
+        如果你当初<br>做了<span class="highlight">不同的选择</span>
+      </h1>
+      <p class="subtitle">输入你的画像，看看10条平行人生轨迹如何展开</p>
+    </header>
+
+    <!-- 表单区域 -->
+    <form id="profileForm" class="glass-card form-section">
+      <!-- 基础信息 -->
+      <section class="form-block">
+        <h2 class="block-title">✦ 基础信息</h2>
+        <div class="form-row">
+          <div class="field">
+            <label>名字</label>
+            <input type="text" name="name" placeholder="你的名字或昵称" required>
+          </div>
+          <div class="field field-sm">
+            <label>性别</label>
+            <select name="gender">
+              <option value="男">男</option>
+              <option value="女">女</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+          <div class="field field-sm">
+            <label>出生年份</label>
+            <input type="number" name="birth_year" min="1950" max="2020" placeholder="1998" required>
+          </div>
+        </div>
+        <div class="field">
+          <label>出生地</label>
+          <input type="text" name="birth_place" placeholder="城市，如：湖北襄阳 / 上海 / 广东深圳" required>
+        </div>
+      </section>
+
+      <!-- 天赋滑块 -->
+      <section class="form-block">
+        <h2 class="block-title">✦ 天赋基线（拖动滑块）</h2>
+        <div class="sliders-grid">
+          <div class="slider-field">
+            <label>学术能力 <span class="slider-val" data-for="academic_aptitude">5</span></label>
+            <input type="range" name="academic_aptitude" min="1" max="10" value="5" step="1">
+            <div class="slider-labels"><span>弱</span><span>强</span></div>
+          </div>
+          <div class="slider-field">
+            <label>社交能力 <span class="slider-val" data-for="social_aptitude">5</span></label>
+            <input type="range" name="social_aptitude" min="1" max="10" value="5" step="1">
+            <div class="slider-labels"><span>弱</span><span>强</span></div>
+          </div>
+          <div class="slider-field">
+            <label>艺术创造力 <span class="slider-val" data-for="artistic_aptitude">5</span></label>
+            <input type="range" name="artistic_aptitude" min="1" max="10" value="5" step="1">
+            <div class="slider-labels"><span>弱</span><span>强</span></div>
+          </div>
+          <div class="slider-field">
+            <label>韧性/抗压 <span class="slider-val" data-for="resilience">5</span></label>
+            <input type="range" name="resilience" min="1" max="10" value="5" step="1">
+            <div class="slider-labels"><span>脆</span><span>韧</span></div>
+          </div>
+          <div class="slider-field">
+            <label>风险偏好 <span class="slider-val" data-for="risk_tolerance">5</span></label>
+            <input type="range" name="risk_tolerance" min="1" max="10" value="5" step="1">
+            <div class="slider-labels"><span>保守</span><span>冒险</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 家庭环境 -->
+      <section class="form-block">
+        <h2 class="block-title">✦ 起始环境</h2>
+        <div class="form-row">
+          <div class="field">
+            <label>家庭社会经济地位</label>
+            <select name="family_ses">
+              <option value="低">低</option>
+              <option value="中低">中低</option>
+              <option value="中" selected>中</option>
+              <option value="中高">中高</option>
+              <option value="高">高</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>主要教养方式</label>
+            <select name="parenting_style">
+              <option value="权威型">权威型</option>
+              <option value="民主型" selected>民主型</option>
+              <option value="放任型">放任型</option>
+              <option value="专制型">专制型</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 性格与兴趣 -->
+      <section class="form-block">
+        <h2 class="block-title">✦ 性格与兴趣</h2>
+        <div class="field">
+          <label>性格标签（可多选 + 自定义添加）</label>
+          <div class="tags-container" id="personalityTags">
+            <span class="tag-option" data-tag="内向">内向</span>
+            <span class="tag-option" data-tag="外向">外向</span>
+            <span class="tag-option" data-tag="理性">理性</span>
+            <span class="tag-option" data-tag="感性">感性</span>
+            <span class="tag-option" data-tag="理想主义">理想主义</span>
+            <span class="tag-option" data-tag="执着">执着</span>
+            <span class="tag-option" data-tag="冒险">冒险</span>
+            <span class="tag-option" data-tag="独立">独立</span>
+            <span class="tag-option" data-tag="有创造力">有创造力</span>
+            <span class="tag-option" data-tag="乐观">乐观</span>
+            <span class="tag-option" data-tag="谨慎">谨慎</span>
+            <span class="tag-option" data-tag="竞争心强">竞争心强</span>
+          </div>
+          <input type="text" id="customTag" placeholder="+ 添加自定义标签后回车" class="custom-tag-input">
+        </div>
+        <div class="field">
+          <label>兴趣领域（可多选）</label>
+          <div class="tags-container" id="interestTags">
+            <span class="tag-option" data-tag="科学与技术">科学与技术</span>
+            <span class="tag-option" data-tag="艺术与创作">艺术与创作</span>
+            <span class="tag-option" data-tag="商业与金融">商业与金融</span>
+            <span class="tag-option" data-tag="社会服务">社会服务</span>
+            <span class="tag-option" data-tag="教育与学术">教育与学术</span>
+            <span class="tag-option" data-tag="医学与健康">医学与健康</span>
+            <span class="tag-option" data-tag="媒体与传播">媒体与传播</span>
+            <span class="tag-option" data-tag="工程与制造">工程与制造</span>
+            <span class="tag-option" data-tag="哲学与思考">哲学与思考</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 自由文本 -->
+      <section class="form-block">
+        <h2 class="block-title">✦ 你的故事</h2>
+        <div class="field">
+          <label>理想职业方向</label>
+          <input type="text" name="dream_career" placeholder="例如：做有意义的研究工作 / 开一家自己的工作室 / 不知道想做什么">
+        </div>
+        <div class="field">
+          <label>关键经历（已发生的重大事件）</label>
+          <textarea name="key_experiences" rows="3" placeholder="例如：高考发挥失常去了本地一本 / 大二接触编程后沉迷 / 家里发生变故..."></textarea>
+        </div>
+        <div class="field">
+          <label>恐惧与渴望 🌙</label>
+          <textarea name="fears_and_desires" rows="3" placeholder="你最害怕什么？最渴望什么？..."></textarea>
+        </div>
+      </section>
+
+      <!-- 预设按钮 -->
+      <section class="presets-section">
+        <p class="presets-label">或直接使用预设画像：</p>
+        <div class="preset-buttons">
+          <button type="button" class="preset-btn" data-preset="小镇青年">🏠 小镇青年</button>
+          <button type="button" class="preset-btn" data-preset="一线城市中产子女">🏙️ 一线城市中产子女</button>
+          <button type="button" class="preset-btn" data-preset="跨界探索者">🚀 跨界探索者</button>
+        </div>
+      </section>
+
+      <!-- 提交 -->
+      <div class="submit-section">
+        <button type="submit" id="submitBtn" class="submit-btn">
+          <span class="btn-text">开始推演平行人生</span>
+          <span class="btn-loading hidden">
+            <span class="dot-pulse"></span>
+            正在生成你的人生轨迹...
+          </span>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 加载页面 -->
+  <div id="loadingPage" class="loading-page hidden">
+    <div class="loading-content">
+      <div class="loading-title">正在穿越平行宇宙...</div>
+      <div class="loading-progress">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-text" id="progressText">准备中...</div>
+      </div>
+      <div class="loading-tips" id="loadingTip">每条人生都是一次独特的实验</div>
+    </div>
+  </div>
+
+  <script src="/js/particles.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

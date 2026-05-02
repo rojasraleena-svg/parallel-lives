@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>你的平行人生 — Parallel Lives</title>
+  <link rel="stylesheet" href="/css/result.css">
+</head>
+<body>
+  <canvas id="particles"></canvas>
+  
+  <div class="container">
+    <!-- 头部 -->
+    <header class="result-header">
+      <a href="/" class="back-btn">← 重新开始</a>
+      <h1 class="result-title"><span id="userName">你</span>的<span class="highlight">10条平行人生</span></h1>
+      <p class="result-subtitle" id="metaInfo"></p>
+    </header>
+
+    <!-- 汇总对比表 -->
+    <section class="summary-section glass-card" id="summarySection">
+      <h2 class="section-title">📊 十维总览</h2>
+      <div class="table-wrapper">
+        <table id="summaryTable">
+          <thead><tr><th>轨迹</th><th>标签</th><th>收入</th><th>成就</th><th>幸福</th><th>健康</th><th>关系</th><th>自我实现</th><th>满意度</th></tr></thead>
+          <tbody id="summaryBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 轨迹卡片列表 -->
+    <section class="trajectories-section" id="trajectoriesList">
+      <!-- 动态生成 -->
+    </section>
+
+    <!-- 底部 -->
+    <footer class="result-footer">
+      <p>🔄 Parallel Lives — 每一条路都是一种可能</p>
+      <a href="/" class="restart-btn">换一个画像重新探索</a>
+    </footer>
+  </div>
+
+  <script src="/js/particles.js"></script>
+  <script src="/js/radar-chart.js"></script>
+  <script src="/js/result.js"></script>
+</body>
+</html>
