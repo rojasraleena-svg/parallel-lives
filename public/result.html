@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>你的平行人生 — Parallel Lives</title>
-  <link rel="stylesheet" href="/css/result.css">
+  <link rel="stylesheet" href="/css/result.css?v=20260503-carousel">
 </head>
 <body>
   <canvas id="particles"></canvas>
-  
+
   <div class="container">
     <!-- 头部 -->
     <header class="result-header">
@@ -17,31 +17,63 @@
       <p class="result-subtitle" id="metaInfo"></p>
     </header>
 
-    <!-- 汇总对比表 -->
+    <!-- 汇总对比表（可折叠） -->
     <section class="summary-section glass-card" id="summarySection">
-      <h2 class="section-title">📊 十维总览</h2>
-      <div class="table-wrapper">
-        <table id="summaryTable">
-          <thead><tr><th>轨迹</th><th>标签</th><th>收入</th><th>成就</th><th>幸福</th><th>健康</th><th>关系</th><th>自我实现</th><th>满意度</th></tr></thead>
-          <tbody id="summaryBody"></tbody>
-        </table>
+      <div class="summary-header" onclick="toggleSummary()">
+        <h2 class="section-title">📊 十维总览</h2>
+        <span class="summary-arrow" id="summaryArrow">▼</span>
+      </div>
+      <div class="summary-body" id="summaryBody">
+        <div class="table-wrapper">
+          <table id="summaryTable">
+            <thead><tr><th>轨迹</th><th>标签</th><th>收入</th><th>成就</th><th>幸福</th><th>健康</th><th>关系</th><th>自我实现</th><th>满意度</th></tr></thead>
+            <tbody id="summaryTbody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
-    <!-- 轨迹卡片列表 -->
-    <section class="trajectories-section" id="trajectoriesList">
-      <!-- 动态生成 -->
+    <!-- ═══ 轮播区域 ═══ -->
+    <section class="carousel-section" id="carouselSection">
+
+      <!-- 轨迹轮播主体 -->
+      <div class="carousel-viewport" id="carouselViewport">
+        <div class="carousel-track" id="carouselTrack">
+          <!-- 动态生成 10 张 slide，每张包含完整轨迹卡片 -->
+        </div>
+      </div>
+
+      <!-- 左右箭头 -->
+      <button class="carousel-arrow carousel-prev" id="carouselPrev" aria-label="上一条">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <button class="carousel-arrow carousel-next" id="carouselNext" aria-label="下一条">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+
+      <!-- 底部导航：圆点 + 序号 + 标签预览 -->
+      <nav class="carousel-nav" id="carouselNav">
+        <div class="carousel-dots" id="carouselDots"></div>
+        <div class="carousel-label-preview" id="carouselLabelPreview"></div>
+      </nav>
+
+      <!-- 当前轨迹序号指示器 -->
+      <div class="carousel-counter" id="carouselCounter">
+        <span class="counter-current" id="counterCurrent">1</span>
+        <span class="counter-sep">/</span>
+        <span class="counter-total" id="counterTotal">10</span>
+      </div>
     </section>
 
     <!-- 底部 -->
     <footer class="result-footer">
-      <p>🔄 Parallel Lives — 每一条路都是一种可能</p>
+      <p>每一条路都是一种可能</p>
       <a href="/" class="restart-btn">换一个画像重新探索</a>
     </footer>
   </div>
 
-  <script src="/js/particles.js"></script>
-  <script src="/js/radar-chart.js"></script>
-  <script src="/js/result.js"></script>
+  <script src="/js/particles.js?v=20260503"></script>
+  <script src="/js/radar-chart.js?v=20260503"></script>
+  <script src="/js/result.js?v=20260503-carousel"></script>
 </body>
 </html>
