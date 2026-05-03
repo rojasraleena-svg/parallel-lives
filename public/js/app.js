@@ -18,7 +18,7 @@ function setupTags(containerId) {
 
   container.querySelectorAll('.tag-option').forEach(tag => {
     tag.addEventListener('click', () => {
-      tag.classList.toggle('selected');
+      tag.classList.toggle('active');
     });
   });
 
@@ -36,7 +36,7 @@ function setupTags(containerId) {
         if (existing) { customInput.value = ''; return; }
 
         const newTag = document.createElement('span');
-        newTag.className = 'tag-option selected';
+        newTag.className = 'tag-option active';
         newTag.dataset.tag = value;
         newTag.textContent = value;
         newTag.addEventListener('click', () => newTag.remove());
@@ -123,13 +123,13 @@ function fillForm(data) {
   // 填充标签
   if (data.personality_tags) {
     document.querySelectorAll('#personalityTags .tag-option').forEach(t => {
-      t.classList.toggle('selected', data.personality_tags.includes(t.dataset.tag));
+      t.classList.toggle('active', data.personality_tags.includes(t.dataset.tag));
     });
   }
 
   if (data.interests) {
     document.querySelectorAll('#interestTags .tag-option').forEach(t => {
-      t.classList.toggle('selected', data.interests.includes(t.dataset.tag));
+      t.classList.toggle('active', data.interests.includes(t.dataset.tag));
     });
   }
 }
@@ -165,8 +165,8 @@ function collectFormData() {
   });
 
   // 标签
-  data.personality_tags = [...document.querySelectorAll('#personalityTags .tag-option.selected')].map(t => t.dataset.tag);
-  data.interests = [...document.querySelectorAll('#interestTags .tag-option.selected')].map(t => t.dataset.tag);
+  data.personality_tags = [...document.querySelectorAll('#personalityTags .tag-option.active')].map(t => t.dataset.tag);
+  data.interests = [...document.querySelectorAll('#interestTags .tag-option.active')].map(t => t.dataset.tag);
 
   data.birth_year = Number(data.birth_year);
   return data;
@@ -182,6 +182,63 @@ const LOADING_TIPS = [
   '正在为每个分叉点掷骰子...',
   '量子态的你正在坍缩成10种确定性...',
 ];
+
+// ── 流式渲染：生成中的轨迹预览卡片 ──
+let renderedCount = 0; // 已渲染的轨迹数量（避免重复渲染）
+
+function createTrajectoryCard(t, index) {
+  const scores = t.scores || {};
+  const totalScore = Object.values(scores).reduce((s, v) => s + (v?.value || 0), 0);
+  const tl = t.timeline || {};
+  
+  // 取第一段timeline作为预览
+  const firstSegment = tl['0-18'] || tl['18-25'] || Object.values(tl)[0] || {};
+  const preview = (firstSegment.text || '').slice(0, 120) + '...';
+
+  return `
+    <div class="stream-card" id="stream-card-${index}" style="animation: fadeSlideIn 0.5s ease-out both; animation-delay: ${index * 0.1}s">
+      <div class="stream-card-header">
+        <span class="stream-card-num">#${index + 1}</span>
+        <h3 class="stream-card-label">${t.label || '未命名轨迹'}</h3>
+        <span class="stream-card-factor">${t.dominant_factor || ''}</span>
+      </div>
+      <div class="stream-card-preview">${preview}</div>
+      <div class="stream-card-scores">
+        ${Object.entries(scores).map(([k, v]) => `
+          <div class="score-dot" title="${k}: ${v?.value || '?'}" style="--score-val: ${(v?.value || 0) / 10}"></div>
+        `).join('')}
+        <span class="score-total">${totalScore}分</span>
+      </div>
+    </div>
+  `;
+}
+
+function renderStreamingTrajectories(taskId) {
+  fetch(`/api/result/${taskId}`)
+    .then(r => r.json())
+    .then(data => {
+      if (!data.trajectories || data.trajectories.length === 0) return;
+      
+      const container = document.getElementById('streamCards');
+      if (!container) return;
+      
+      // 只渲染新增的轨迹（从 renderedCount 开始）
+      for (let i = renderedCount; i < data.trajectories.length; i++) {
+        container.insertAdjacentHTML('beforeend', createTrajectoryCard(data.trajectories[i], i));
+        renderedCount++;
+      }
+      
+      // 更新计数器
+      const counter = document.getElementById('streamCounter');
+      if (counter) counter.textContent = `已生成 ${data.trajectories.length}/10 条`;
+      
+      // 滚动到最新卡片
+      if (data.trajectories.length > 0 && data.trajectories.length < 10) {
+        container.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    })
+    .catch(() => {});
+}
 
 // ── 表单提交 ──
 const form = document.getElementById('profileForm');
@@ -216,10 +273,10 @@ form.addEventListener('submit', async (e) => {
     
     if (!result.taskId) throw new Error(result.error || '创建任务失败');
 
-    // 轮询进度
+    // 轮询进度 + 流式渲染轨迹卡片
     let progressRes;
     do {
-      await new Promise(r => setTimeout(r, 1500));
+      await new Promise(r => setTimeout(r, 2000));
       progressRes = await fetch(`/api/status/${result.taskId}`).then(r => r.json());
       
       // 更新进度条
@@ -231,12 +288,32 @@ form.addEventListener('submit', async (e) => {
       if (text) text.textContent = `正在生成第 ${progressRes.currentTrajectory}/10 条轨迹... (${progressRes.progress}%)`;
       if (tip) tip.textContent = LOADING_TIPS[Math.floor(Date.now() / 4000) % LOADING_TIPS.length];
       
+      // 🔄 流式核心：每轮都尝试拉取已完成的轨迹并渲染
+      renderStreamingTrajectories(result.taskId);
+      
     } while (progressRes.status === 'generating' || progressRes.status === 'pending');
 
     if (progressRes.status === 'error') throw new Error(progressRes.error);
 
-    // 跳转到结果页
-    window.location.href = `/result.html?taskId=${result.taskId}`;
+    // 最终确保所有轨迹都已渲染（防止遗漏最后一条）
+    renderedCount = 0; // 重置让最终渲染覆盖全部
+    const finalData = await fetch(`/api/result/${result.taskId}`).then(r => r.json());
+    const container = document.getElementById('streamCards');
+    if (container && finalData.trajectories) {
+      container.innerHTML = '';
+      finalData.trajectories.forEach((t, i) => {
+        container.insertAdjacentHTML('beforeend', createTrajectoryCard(t, i));
+      });
+      const counter = document.getElementById('streamCounter');
+      if (counter) counter.textContent = `全部完成！共 ${finalData.trajectories.length} 条平行人生`;
+    }
+
+    // 显示"查看完整分析"按钮
+    const btn = document.getElementById('viewFullBtn');
+    if (btn) {
+      btn.dataset.taskId = result.taskId;
+      btn.classList.remove('hidden');
+    }
 
   } catch (err) {
     console.error(err);
@@ -246,3 +323,189 @@ form.addEventListener('submit', async (e) => {
     submitBtn.querySelector('.btn-loading').classList.add('hidden');
   }
 });
+
+// ── 滚动进度条 ──
+(function() {
+  const progressBar = document.getElementById('scrollProgress');
+  if (!progressBar) return;
+
+  let ticking = false;
+  
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      requestAnimationFrame(() => {
+        const scrollTop = window.scrollY;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+        progressBar.style.width = `${Math.min(100, progress)}%`;
+        ticking = false;
+      });
+      ticking = true;
+    }
+  }, { passive: true });
+})();
+
+// ── 移动端提交按钮同步 ──
+(function() {
+  const mainBtn = document.getElementById('submitBtn');
+  const mobileBtn = document.getElementById('submitBtnMobile');
+  if (!mainBtn || !mobileBtn) return;
+
+  // 同步 loading 状态：主按钮 → 移动按钮
+  const observer = new MutationObserver(() => {
+    mobileBtn.classList.toggle('loading', mainBtn.classList.contains('loading'));
+    mobileBtn.querySelector('.btn-text')?.classList.toggle('hidden', 
+      mainBtn.querySelector('.btn-text')?.classList.contains('hidden'));
+    mobileBtn.querySelector('.btn-loading')?.classList.toggle('hidden',
+      mainBtn.querySelector('.btn-loading')?.classList.contains('hidden'));
+  });
+
+  observer.observe(mainBtn, { 
+    attributes: true, 
+    attributeFilter: ['class'],
+    subtree: true 
+  });
+})();
+
+// ══════════════════════════════════════
+// 历史记录面板
+// ══════════════════════════════════════
+
+function openHistory() {
+  const overlay = document.getElementById('historyOverlay');
+  overlay.classList.add('active');
+  document.body.style.overflow = 'hidden'; // 防止背景滚动
+  loadHistory();
+}
+
+function closeHistory() {
+  const overlay = document.getElementById('historyOverlay');
+  overlay.classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+// 点击遮罩关闭
+document.getElementById('historyOverlay')?.addEventListener('click', (e) => {
+  if (e.target.id === 'historyOverlay') closeHistory();
+});
+
+// ESC 关闭
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeHistory();
+});
+
+async function loadHistory() {
+  const listEl = document.getElementById('historyList');
+  if (!listEl) return;
+  
+  listEl.innerHTML = '<div class="history-loading">⏳ 加载中...</div>';
+  
+  try {
+    const res = await fetch('/api/history');
+    const data = await res.json();
+    
+    if (!data.history || data.history.length === 0) {
+      listEl.innerHTML = `
+        <div class="history-empty">
+          <div class="empty-icon">📭</div>
+          <p>还没有历史记录</p>
+          <p style="font-size:0.8rem;margin-top:6px">提交一次生成后，结果会保存在这里</p>
+        </div>`;
+      return;
+    }
+    
+    listEl.innerHTML = data.history.map(item => renderHistoryItem(item)).join('');
+    
+    // 绑定事件
+    listEl.querySelectorAll('.btn-history-view').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        viewHistoryTask(btn.dataset.id);
+      });
+    });
+    
+    listEl.querySelectorAll('.btn-history-del').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        await deleteHistoryTask(btn.dataset.id, btn.closest('.history-item'));
+      });
+    });
+    
+    // 点击整行也可以查看
+    listEl.querySelectorAll('.history-item').forEach(el => {
+      el.addEventListener('click', () => {
+        viewHistoryTask(el.dataset.id);
+      });
+    });
+    
+  } catch (err) {
+    listEl.innerHTML = `<div class="history-empty"><p>❌ 加载失败: ${err.message}</p></div>`;
+  }
+}
+
+function renderHistoryItem(item) {
+  const statusIcon = item.status === 'done' ? '✅' : 
+                     item.status === 'error' ? '❌' : 
+                     item.status === 'generating' ? '⏳' : '📋';
+  const statusClass = item.status || 'pending';
+  
+  // 格式化时间
+  let timeStr = '未知时间';
+  if (item.createdAt) {
+    try {
+      const d = new Date(item.createdAt);
+      timeStr = d.toLocaleString('zh-CN', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+    } catch {}
+  }
+  
+  const score = item.diversityScore > 0 ? item.diversityScore.toFixed(1) : '-';
+  const count = item.trajectoryCount || 0;
+  const isGenerating = item.status === 'generating' || item.status === 'pending';
+  
+  return `
+    <div class="history-item" data-id="${item.id}">
+      <div class="history-item-icon ${statusClass}">${statusIcon}</div>
+      <div class="history-item-info">
+        <div class="history-item-label">${escapeHtml(item.label)}</div>
+        <div class="history-item-meta">
+          <span>🕐 ${timeStr}</span>
+          <span>📊 ${count}条轨迹</span>
+          ${isGenerating ? '<span style="color:var(--accent)">生成中 ' + (item.progress||0) + '%</span>' : ''}
+        </div>
+      </div>
+      <div class="history-item-score">
+        <div class="history-score-val">${score}</div>
+        <div class="history-score-label">多样性</div>
+      </div>
+      <div class="history-item-actions">
+        ${item.status === 'done' ? `<button class="btn-history-view" data-id="${item.id}">查看</button>` : ''}
+        <button class="btn-history-del" data-id="${item.id}">删除</button>
+      </div>
+    </div>`;
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function viewHistoryTask(taskId) {
+  // 跳转到结果页（复用现有 result.html）
+  window.location.href = `/result.html?taskId=${taskId}`;
+}
+
+async function deleteHistoryTask(taskId, itemEl) {
+  if (!confirm('确定删除这条记录？删除后无法恢复。')) return;
+  
+  try {
+    const res = await fetch(`/api/history/${taskId}`, { method: 'DELETE' });
+    if (res.ok) {
+      itemEl?.style.setProperty('transition', 'all 0.3s ease');
+      itemEl?.style.setProperty('opacity', '0');
+      itemEl?.style.setProperty('transform', 'translateX(20px)');
+      setTimeout(() => itemEl?.remove(), 300);
+    }
+  } catch (err) {
+    alert('删除失败: ' + err.message);
+  }
+}

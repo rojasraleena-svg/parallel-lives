@@ -4,9 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>🔄 Parallel Lives — 平行人生模拟器</title>
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/style.css?v=20260503-hist">
 </head>
 <body>
+  <!-- 滚动进度条（移动端显示） -->
+  <div class="scroll-progress" id="scrollProgress"></div>
+
   <!-- 粒子背景 -->
   <canvas id="particles"></canvas>
 
@@ -18,6 +21,7 @@
         如果你当初<br>做了<span class="highlight">不同的选择</span>
       </h1>
       <p class="subtitle">输入你的画像，看看10条平行人生轨迹如何展开</p>
+      <button type="button" class="history-toggle" id="historyToggle" onclick="openHistory()">📜 历史记录</button>
     </header>
 
     <!-- 表单区域 -->
@@ -184,19 +188,52 @@
     </form>
   </div>
 
-  <!-- 加载页面 -->
+  <!-- 固定底部提交栏（移动端） -->
+  <div class="mobile-submit-bar" id="mobileSubmitBar">
+    <button type="submit" form="profileForm" class="submit-btn" id="submitBtnMobile">
+      <span class="btn-text">开始推演平行人生</span>
+      <span class="btn-loading hidden">
+        <span class="dot-pulse"></span>
+        正在生成...
+      </span>
+    </button>
+  </div>
+
+  <!-- 加载页面（流式：边生成边展示） -->
   <div id="loadingPage" class="loading-page hidden">
     <div class="loading-content">
       <div class="loading-title">正在穿越平行宇宙...</div>
       <div class="loading-progress">
         <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
         <div class="progress-text" id="progressText">准备中...</div>
+        <div class="stream-counter" id="streamCounter">已生成 0/10 条</div>
       </div>
       <div class="loading-tips" id="loadingTip">每条人生都是一次独特的实验</div>
+      
+      <!-- 流式卡片容器：每生成完一条轨迹就立即展示 -->
+      <div class="stream-cards" id="streamCards"></div>
+      
+      <!-- 完成后显示的按钮 -->
+      <button id="viewFullBtn" class="hidden view-full-btn" onclick="window.location.href='/result.html?taskId=' + (this.dataset.taskId || '')">
+        📊 查看完整分析 →
+      </button>
     </div>
   </div>
 
-  <script src="/js/particles.js"></script>
-  <script src="/js/app.js"></script>
+  <!-- 历史记录弹窗 -->
+  <div class="history-overlay" id="historyOverlay">
+    <div class="history-panel">
+      <div class="history-header">
+        <h2>📜 历史记录</h2>
+        <button class="history-close" onclick="closeHistory()">✕</button>
+      </div>
+      <div class="history-list" id="historyList">
+        <div class="history-loading">加载中...</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/particles.js?v=20260503"></script>
+  <script src="/js/app.js?v=20260503-hist"></script>
 </body>
 </html>
